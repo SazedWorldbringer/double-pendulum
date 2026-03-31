@@ -27,11 +27,11 @@ int main() {
   double dt = 0.01;
 
   state curr = init;
-  double totalE;
+  // double totalE;
   int count = 0;
 
   while (count < 1000) {
-    totalE = energy(curr, set);
+    // totalE = energy(curr, set);
     curr = rk4_step(curr, set, dt);
     t += dt;
     // printf("theta1: %.2f theta2: %.2f omega1: %.2f omega2: %.2f total "
