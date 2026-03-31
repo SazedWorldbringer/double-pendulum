@@ -4,7 +4,7 @@ DBG = lldb
 
 .PHONY: build-main
 build-main: build-dir
-	$(CC) $(CFLAGS) -o build/main src/main.c -lm -lSDL3
+	$(CC) $(CFLAGS) -o build/main src/main.c -lm
 
 .PHONY: check
 check:
