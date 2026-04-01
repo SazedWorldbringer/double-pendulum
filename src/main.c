@@ -1,3 +1,8 @@
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_events.h>
+#include <SDL3/SDL_render.h>
+#include <SDL3/SDL_timer.h>
+#include <SDL3/SDL_video.h>
 #include <math.h>
 #include <stdio.h>
 
@@ -23,23 +28,50 @@ double energy(state s, params p);
 int main() {
   params set = {2.0, 2.0, 1.0, 1.0, 9.81};
   state init = {M_PI / 2, M_PI / 2, 0, 0};
-  double t = 0.0;
   double dt = 0.01;
 
+  SDL_Window *window = NULL;
+  SDL_Renderer *renderer = NULL;
+  SDL_Init(SDL_INIT_VIDEO);
+  SDL_CreateWindowAndRenderer("Double Pendulum", 800, 600, 0, &window,
+                              &renderer);
+
   state curr = init;
-  // double totalE;
-  int count = 0;
 
-  while (count < 1000) {
-    // totalE = energy(curr, set);
+  int running = 1;
+  SDL_Event event;
+  while (running) {
+    while (SDL_PollEvent(&event))
+      if (event.type == SDL_EVENT_QUIT)
+        running = 0;
+
     curr = rk4_step(curr, set, dt);
-    t += dt;
-    // printf("theta1: %.2f theta2: %.2f omega1: %.2f omega2: %.2f total "
-    //        "energy:%.2f\n",
-    //        curr.theta1, curr.theta2, curr.omega1, curr.omega2, totalE);
-    printf("%.2f %.4f %.4f\n", t, curr.theta1, curr.theta2);
 
-    count++;
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+
+    float cx = 400, cy = 300;
+    float scale = 150;
+
+    float x1 = cx + scale * sin(curr.theta1);
+    float y1 = cy + scale * cos(curr.theta1);
+    float x2 = x1 + scale * sin(curr.theta2);
+    float y2 = y1 + scale * cos(curr.theta2);
+
+    // draw arms
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    SDL_RenderLine(renderer, cx, cy, x1, y1);
+    SDL_RenderLine(renderer, x1, y1, x2, y2);
+
+    // draw bobs as small squares
+    SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+    SDL_FRect bob1 = {x1 - 8, y1 - 8, 16, 16};
+    SDL_FRect bob2 = {x2 - 8, y2 - 8, 16, 16};
+    SDL_RenderFillRect(renderer, &bob1);
+    SDL_RenderFillRect(renderer, &bob2);
+
+    SDL_RenderPresent(renderer);
+    SDL_Delay(16);
   }
 }
 
