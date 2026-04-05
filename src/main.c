@@ -6,6 +6,12 @@
 #include <math.h>
 #include <stdio.h>
 
+#define TRAIL 800
+
+float trail1[TRAIL][2];
+float trail2[TRAIL][2];
+int trail_index = 0;
+
 typedef struct {
   double m1;
   double m2;
@@ -24,6 +30,7 @@ typedef struct {
 state derivatives(state s, params p);
 state rk4_step(state s, params p, double dt);
 double energy(state s, params p);
+void draw_filled_circle(SDL_Renderer *renderer, float cx, float cy, float r);
 
 int main() {
   params set = {2.0, 2.0, 1.0, 1.0, 9.81};
@@ -58,6 +65,30 @@ int main() {
     float x2 = x1 + scale * sin(curr.theta2);
     float y2 = y1 + scale * cos(curr.theta2);
 
+    trail1[trail_index][0] = x1;
+    trail1[trail_index][1] = y1;
+
+    trail2[trail_index][0] = x2;
+    trail2[trail_index][1] = y2;
+
+    trail_index = (trail_index + 1) % TRAIL;
+
+    for (int i = 0; i < TRAIL; i++) {
+      int idx = (trail_index + i) % TRAIL;
+
+      int alpha = (i * 255) / TRAIL;
+
+      // dotted effect → skip some points
+      if (i % 3 != 0)
+        continue;
+
+      SDL_SetRenderDrawColor(renderer, 100, 100, 255, alpha);
+      SDL_RenderPoint(renderer, trail1[idx][0], trail1[idx][1]);
+
+      SDL_SetRenderDrawColor(renderer, 255, 100, 100, alpha);
+      SDL_RenderPoint(renderer, trail2[idx][0], trail2[idx][1]);
+    }
+
     // draw arms
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
     SDL_RenderLine(renderer, cx, cy, x1, y1);
@@ -65,10 +96,12 @@ int main() {
 
     // draw bobs as small squares
     SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
-    SDL_FRect bob1 = {x1 - 8, y1 - 8, 16, 16};
-    SDL_FRect bob2 = {x2 - 8, y2 - 8, 16, 16};
-    SDL_RenderFillRect(renderer, &bob1);
-    SDL_RenderFillRect(renderer, &bob2);
+    // SDL_FRect bob1 = {x1 - 8, y1 - 8, 16, 16};
+    // SDL_FRect bob2 = {x2 - 8, y2 - 8, 16, 16};
+    // SDL_RenderFillRect(renderer, &bob1);
+    // SDL_RenderFillRect(renderer, &bob2);
+    draw_filled_circle(renderer, x1, y1, 6);
+    draw_filled_circle(renderer, x2, y2, 6);
 
     SDL_RenderPresent(renderer);
     SDL_Delay(16);
@@ -99,7 +132,7 @@ state rk4_step(state s, params p, double dt) {
     k1 = derivatives(s)
     k2 = derivatives(s + k1*dt/2)
     k3 = derivatives(s + k2*dt/2)
-    k4 = derivatives(s + k2*dt)
+    k4 = derivatives(s + k3*dt)
     */
 
   // first step
@@ -165,4 +198,14 @@ double energy(state s, params p) {
   double totalE = T1 + T2 + V1 + V2;
 
   return totalE;
+}
+
+void draw_filled_circle(SDL_Renderer *renderer, float cx, float cy, float r) {
+  for (int w = -r; w <= r; w++) {
+    for (int h = -r; h <= r; h++) {
+      if (w * w + h * h <= r * r) {
+        SDL_RenderPoint(renderer, cx + w, cy + h);
+      }
+    }
+  }
 }
